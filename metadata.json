@@ -1,6 +1,6 @@
 {
-  "name": "Voxel Zoo",
-  "description": "An interactive 3D lineup of ten voxel animal characters with facial expressions, actions, and custom voxel karts.",
+  "name": "Kart",
+  "description": "Voxel kart driving slice: Fox in the existing kart, on a production asphalt test stretch with chase camera, steering, and speed.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
