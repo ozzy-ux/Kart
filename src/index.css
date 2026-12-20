@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light;
-  --sky: #dce5ef;
-  --ink: #1b2233;
-  --muted: #5b6580;
-  --panel: rgba(255, 255, 255, 0.9);
-  --line: rgba(27, 34, 51, 0.13);
+  color-scheme: dark;
+  --sky: #09061a;
+  --ink: #f4f1ff;
+  --muted: #c9c2e6;
+  --panel: rgba(16, 12, 36, 0.82);
+  --line: rgba(244, 241, 255, 0.16);
 }
 
 html,

@@ -1,6 +1,6 @@
 {
   "name": "Kart",
-  "description": "Voxel kart racing: Fox driving a closed Zoo Park lap on the production asphalt road, with chase camera, steering, and speed.",
+  "description": "Voxel kart racing: Fox driving a closed rainbow road lap, with chase camera, steering, and speed.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

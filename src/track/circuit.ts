@@ -3,7 +3,7 @@ export const KERB_WIDTH = 3.2;
 export const SHOULDER = 10;
 export const CHECKPOINT_COUNT = 8;
 
-export type Surface = 'asphalt' | 'kerb' | 'grass';
+export type Surface = 'rainbow' | 'edge' | 'void';
 
 export type TrackSample = {
   x: number;
@@ -154,7 +154,7 @@ export function queryTrack(x: number, z: number): TrackQuery {
   ];
   const hit = candidates[0].distance <= candidates[1].distance ? candidates[0] : candidates[1];
   const abs = Math.abs(hit.offset);
-  const surface: Surface = abs <= ROAD_HALF ? 'asphalt' : abs <= ROAD_HALF + KERB_WIDTH ? 'kerb' : 'grass';
+  const surface: Surface = abs <= ROAD_HALF ? 'rainbow' : abs <= ROAD_HALF + KERB_WIDTH ? 'edge' : 'void';
   return { ...hit, surface };
 }
 

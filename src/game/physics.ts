@@ -15,8 +15,8 @@ const MAX_REVERSE = 28;
 const ACCEL = 62;
 const BRAKE = 90;
 const COAST = 18;
-const GRASS_MAX = 52;
-const KERB_MAX = 96;
+const VOID_MAX = 52;
+const EDGE_MAX = 96;
 
 export function createKartState(): KartState {
   const spawn = spawnPose();
@@ -27,7 +27,7 @@ export function createKartState(): KartState {
     speed: 0,
     steer: 0,
     wheelSpin: 0,
-    surface: 'asphalt',
+    surface: 'rainbow',
   };
 }
 
@@ -38,7 +38,7 @@ export function resetKart(state: KartState) {
   state.heading = spawn.heading;
   state.speed = 0;
   state.steer = 0;
-  state.surface = 'asphalt';
+  state.surface = 'rainbow';
 }
 
 export function stepKart(
@@ -48,8 +48,8 @@ export function stepKart(
 ) {
   const track = queryTrack(state.x, state.z);
   state.surface = track.surface;
-  const maxSpeed = state.surface === 'grass' ? GRASS_MAX : state.surface === 'kerb' ? KERB_MAX : MAX_SPEED;
-  const grip = state.surface === 'grass' ? 3.2 : state.surface === 'kerb' ? 7.5 : 10.5;
+  const maxSpeed = state.surface === 'void' ? VOID_MAX : state.surface === 'edge' ? EDGE_MAX : MAX_SPEED;
+  const grip = state.surface === 'void' ? 3.2 : state.surface === 'edge' ? 7.5 : 10.5;
 
   const steerTarget = input.steer * (0.4 - Math.min(Math.abs(state.speed) / maxSpeed, 1) * 0.22);
   state.steer += (steerTarget - state.steer) * (1 - Math.exp(-6.5 * dt));
@@ -64,12 +64,12 @@ export function stepKart(
     else if (state.speed < 0) state.speed = Math.min(0, state.speed + COAST * dt);
   }
 
-  if (state.surface === 'grass') state.speed *= 1 - 1.6 * dt;
-  if (state.surface === 'kerb') state.speed *= 1 - 0.35 * dt;
+  if (state.surface === 'void') state.speed *= 1 - 1.6 * dt;
+  if (state.surface === 'edge') state.speed *= 1 - 0.35 * dt;
 
   state.speed = Math.max(-MAX_REVERSE, Math.min(maxSpeed, state.speed));
 
-  const turn = state.steer * state.speed * 0.014 * (state.surface === 'grass' ? 0.72 : 1);
+  const turn = state.steer * state.speed * 0.014 * (state.surface === 'void' ? 0.72 : 1);
   state.heading += turn * dt * 5.6;
 
   const desiredX = Math.sin(state.heading);
