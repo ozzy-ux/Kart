@@ -1,6 +1,6 @@
 {
-  "name": "Voxel Zoo",
-  "description": "An interactive 3D lineup of ten voxel animal characters with facial expressions, actions, and custom voxel karts.",
+  "name": "Kart",
+  "description": "Voxel Zoo kart racing with ten animals, four circuits, Grand Prix, items, drift boosts, and time trials.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

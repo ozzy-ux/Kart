@@ -1,0 +1,14 @@
+export const DARK = 0x1e1720;
+export const WHITE = 0xffffff;
+export const TEAR = 0x5ec8ff;
+export const TONGUE = 0xff6f91;
+export const BLUSH = 0xff8fa3;
+export const SKY = 0xdce5ef;
+export const ASPHALT = 0x2a3140;
+export const ASPHALT_DARK = 0x232936;
+export const KERB_RED = 0xd64545;
+export const KERB_CREAM = 0xf4efe4;
+export const GRASS = 0x6fbf63;
+export const GRASS_DARK = 0x5aa352;
+export const DIRT = 0xc4a574;
+export const LANE = 0xf3ead2;
