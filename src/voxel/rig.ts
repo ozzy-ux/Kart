@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { CHARACTER_BY_ID, type CharacterId } from '../data/characters';
+import { ANIMAL_BUILDS, type FillApi } from './animals';
 import { BLUSH, DARK, TEAR, TONGUE, WHITE } from './colors';
 import { hash } from './hash';
 
@@ -30,13 +32,6 @@ const plate = new THREE.BoxGeometry(1, 1, 0.28);
 const voxelMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
 const M4 = new THREE.Matrix4();
 const COL = new THREE.Color();
-
-type FillApi = {
-  F: (p: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: number) => void;
-  S: (p: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: number) => void;
-  E: (p: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => void;
-  base: (o: { fur: number; legs: number; feet: number; hands: number }) => void;
-};
 
 function build(make: (api: FillApi, pal: Record<string, number>) => void, pal: Record<string, number>): Parts {
   const parts: Parts = {};
@@ -80,13 +75,14 @@ function partMesh(cells: VoxelMap, pv: [number, number, number], seed: number, s
       cells.has(`${x},${y},${z - 1}`);
     if (!hidden) list.push([x, y, z, c]);
   });
-  const mesh = new THREE.InstancedMesh(cube, voxelMat, list.length);
+  const mesh = new THREE.InstancedMesh(cube, voxelMat, Math.max(list.length, 1));
   list.forEach(([x, y, z, c], j) => {
     M4.makeTranslation(x + 0.5 - pv[0], y + 0.5 - pv[1], z + 0.5 - pv[2]);
     mesh.setMatrixAt(j, M4);
     COL.setHex(c).multiplyScalar(0.93 + hash(x + seed, y, z) * 0.1);
     mesh.setColorAt(j, COL);
   });
+  mesh.count = list.length;
   mesh.castShadow = shadows;
   mesh.receiveShadow = true;
   mesh.computeBoundingSphere();
@@ -240,31 +236,21 @@ export type Rider = {
   mouth: Record<string, THREE.InstancedMesh>;
   fx: Record<string, THREE.InstancedMesh>;
   expr: Expr;
+  blinkIn: number;
+  blinking: number;
 };
 
-const FOX_PAL = { orange: 0xff6b1a, white: 0xfff4e6, boot: 0x3a2a2e };
-
-export function buildFoxRider(shadows: boolean): Rider {
-  const pal = FOX_PAL;
-  const parts = build(({ F, S, base }) => {
-    base({ fur: pal.orange, legs: pal.orange, feet: pal.boot, hands: pal.boot });
-    S('leg', -3, -2, 0, 1, -1, 2, pal.boot);
-    F('body', -2, 1, 4, 8, 2, 2, pal.white);
-    F('body', -2, 1, 4, 7, -6, -3, pal.orange);
-    F('body', -2, 1, 4, 7, -8, -7, pal.white);
-    S('head', -4, -3, 10, 11, 3, 3, pal.white);
-    F('head', -2, 1, 10, 12, 4, 5, pal.white);
-    F('head', -1, 0, 12, 12, 6, 6, DARK);
-    S('head', -4, -2, 18, 20, -1, 0, pal.orange);
-    S('head', -4, -2, 20, 20, -1, 0, pal.boot);
-    S('head', -3, -3, 18, 19, 0, 0, pal.white);
-  }, pal);
+export function buildRider(id: CharacterId, shadows: boolean, seed = 11): Rider {
+  const def = CHARACTER_BY_ID[id];
+  const animal = ANIMAL_BUILDS[id];
+  const pal = def.pal;
+  const parts = build(animal.make, pal);
 
   const root = new THREE.Group();
   const g: Record<string, THREE.Group> = {};
   (['body', 'legL', 'legR', 'armL', 'armR', 'head'] as const).forEach((n) => {
     g[n] = new THREE.Group();
-    if (parts[n]) g[n].add(partMesh(parts[n], PIVOT[n], 11, shadows));
+    if (parts[n]) g[n].add(partMesh(parts[n], PIVOT[n], seed, shadows));
   });
   Object.keys(g).forEach((n) => {
     const par = PARENT[n];
@@ -280,7 +266,7 @@ export function buildFoxRider(shadows: boolean): Rider {
     g[n].userData.base = g[n].position.clone();
   });
 
-  const face = { ey: 14, my: 10, ez: 3, mz: 5 };
+  const face = Object.assign({ ey: 14, my: 10, ez: 3, mz: 3 }, animal.face || {}, def.face || {});
   const eyes: Record<string, THREE.InstancedMesh> = {};
   const mouth: Record<string, THREE.InstancedMesh> = {};
   const fx: Record<string, THREE.InstancedMesh> = {};
@@ -298,7 +284,7 @@ export function buildFoxRider(shadows: boolean): Rider {
     }
   });
 
-  const rider: Rider = { root, g, eyes, mouth, fx, expr: 'happy' };
+  const rider: Rider = { root, g, eyes, mouth, fx, expr: 'happy', blinkIn: 1.4 + seed * 0.01, blinking: 0 };
   setRiderExpr(rider, 'happy');
   applyDrivePose(rider, 0, 0);
   return rider;
@@ -330,4 +316,23 @@ export function applyDrivePose(rider: Rider, steer: number, bounce: number) {
   g.body.rotation.z = steer * 0.1;
   g.head.rotation.x = -0.04;
   g.head.rotation.z = -0.08;
+}
+
+export function tickRiderFace(rider: Rider, dt: number) {
+  if (rider.expr !== 'neutral' && rider.expr !== 'surprised' && rider.expr !== 'sad') return;
+  if (rider.blinking > 0) {
+    rider.blinking -= dt;
+    if (rider.blinking <= 0) {
+      rider.eyes.blink.visible = false;
+      rider.eyes[rider.expr].visible = true;
+    }
+  } else {
+    rider.blinkIn -= dt;
+    if (rider.blinkIn <= 0) {
+      rider.blinkIn = 2 + Math.random() * 3.5;
+      rider.blinking = 0.13;
+      rider.eyes.blink.visible = true;
+      rider.eyes[rider.expr].visible = false;
+    }
+  }
 }

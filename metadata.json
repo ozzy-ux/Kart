@@ -1,6 +1,6 @@
 {
   "name": "Kart",
-  "description": "Voxel kart racing: Fox driving a closed rainbow road lap, with chase camera, steering, and speed.",
+  "description": "Voxel Zoo kart racing with ten animals, four circuits, Grand Prix, items, drift boosts, and time trials.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

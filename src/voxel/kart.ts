@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CHARACTER_BY_ID, type CharacterId } from '../data/characters';
 import { hash } from './hash';
 
 const cube = new THREE.BoxGeometry(1, 1, 1);
@@ -60,23 +61,23 @@ function partMesh(cells: Map<string, number>, seed: number, shadows: boolean) {
       cells.has(`${x},${y},${z - 1}`);
     if (!hidden) list.push([x, y, z, c]);
   });
-  const mesh = new THREE.InstancedMesh(cube, voxelMat, list.length);
+  const mesh = new THREE.InstancedMesh(cube, voxelMat, Math.max(list.length, 1));
   list.forEach(([x, y, z, c], j) => {
     M4.makeTranslation(x + 0.5, y + 0.5, z + 0.5);
     mesh.setMatrixAt(j, M4);
     COL.setHex(c).multiplyScalar(0.93 + hash(x + seed, y, z) * 0.1);
     mesh.setColorAt(j, COL);
   });
+  mesh.count = list.length;
   mesh.castShadow = shadows;
   mesh.receiveShadow = true;
   mesh.computeBoundingSphere();
   return mesh;
 }
 
-export function buildFoxKart(shadows: boolean): KartRig {
-  const c1 = 0xd94f04;
-  const c2 = 0xfff4e6;
-  const c3 = 0x2d2024;
+export function buildKart(id: CharacterId, shadows: boolean, seed = 19): KartRig {
+  const cfg = CHARACTER_BY_ID[id].kart;
+  const { c1, c2, c3, openBack } = cfg;
   const STEEL = 0xcfd6e2;
   const CHASSIS = 0x282f3e;
   const DASH = 0x222836;
@@ -117,10 +118,15 @@ export function buildFoxKart(shadows: boolean): KartRig {
   F(-4, 3, 2, 2, -2, 2, c3);
   put(-2, 2, 4, STEEL);
   put(1, 2, 4, STEEL);
-  F(-5, -4, 3, 4, -3, -2, c3);
-  F(3, 4, 3, 4, -3, -2, c3);
-  F(-5, -5, 5, 5, -3, -3, c2);
-  F(4, 4, 5, 5, -3, -3, c2);
+  if (openBack) {
+    F(-5, -5, 3, 3, -3, -2, c3);
+    F(4, 4, 3, 3, -3, -2, c3);
+  } else {
+    F(-5, -4, 3, 4, -3, -2, c3);
+    F(3, 4, 3, 4, -3, -2, c3);
+    F(-5, -5, 5, 5, -3, -3, c2);
+    F(4, 4, 5, 5, -3, -3, c2);
+  }
   F(-6, 5, 2, 2, -10, -3, c1);
   F(-5, -4, 2, 2, -8, -6, SHADOW_PAD);
   F(3, 4, 2, 2, -8, -6, SHADOW_PAD);
@@ -130,7 +136,7 @@ export function buildFoxKart(shadows: boolean): KartRig {
   E(-1, 0, 1, 1, 12, 12);
   F(-1, 0, 1, 1, 12, 12, CHASSIS);
 
-  car.add(partMesh(cells, 19, shadows));
+  car.add(partMesh(cells, seed, shadows));
 
   const mk = (
     geo: THREE.BufferGeometry,
@@ -228,4 +234,8 @@ export function buildFoxKart(shadows: boolean): KartRig {
   });
 
   return { group: car, spin, steer, swi };
+}
+
+export function buildFoxKart(shadows: boolean): KartRig {
+  return buildKart('fox', shadows);
 }
