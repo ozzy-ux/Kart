@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createDriveScene, type HudState } from './createDriveScene';
 
-const idleHud: HudState = { speed: 0, surface: 'asphalt', offRoad: false };
+const idleHud: HudState = {
+  speed: 0,
+  surface: 'rainbow',
+  offRoad: false,
+  checkpoint: 0,
+  checkpoints: 8,
+  lapComplete: false,
+};
 
 export default function DriveGame() {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -46,7 +53,7 @@ export default function DriveGame() {
       <header className="drive-top">
         <div>
           <h1>Kart</h1>
-          <p>Fox · asphalt test stretch</p>
+          <p>Fox · Rainbow Road</p>
         </div>
         <div className="drive-speed" aria-live="polite">
           <b>{Math.round(hud.speed)}</b>
@@ -54,7 +61,10 @@ export default function DriveGame() {
         </div>
       </header>
       <div className={`drive-surface ${hud.offRoad ? 'warn' : ''}`}>{hud.surface}</div>
-      <p className="drive-help">W / ↑ accelerate · S / ↓ brake · A D / ← → steer · R reset</p>
+      <div className={`drive-lap ${hud.lapComplete ? 'done' : ''}`}>
+        {hud.lapComplete ? 'Lap complete' : `Checkpoint ${hud.checkpoint}/${hud.checkpoints}`}
+      </div>
+      <p className="drive-help">W / Up accelerate · S / Down brake · A D / Left Right steer · R reset</p>
       <div className="drive-touch">
         <button type="button" {...hold({ steer: -1 })}>
           Left

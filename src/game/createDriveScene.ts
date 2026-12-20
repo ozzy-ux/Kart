@@ -1,17 +1,36 @@
 import * as THREE from 'three';
-import { SKY } from '../voxel/colors';
+const SPACE = 0x09061a;
 import { applyDrivePose, buildFoxRider } from '../voxel/rig';
 import { buildFoxKart } from '../voxel/kart';
-import { buildRoadStrip } from '../track/roadStrip';
+import { CHECKPOINT_COUNT, SPAWN_S } from '../track/circuit';
+import { buildZooPark } from '../track/zooPark';
 import { createChaseCamera } from './chaseCamera';
 import { createInput } from './input';
+import { createLapState, resetLap, updateLap } from './lap';
 import { createKartState, resetKart, stepKart } from './physics';
 
 export type HudState = {
   speed: number;
   surface: string;
   offRoad: boolean;
+  checkpoint: number;
+  checkpoints: number;
+  lapComplete: boolean;
 };
+
+declare global {
+  interface Window {
+    __kartDebug?: {
+      x: number;
+      z: number;
+      heading: number;
+      speed: number;
+      surface: string;
+      checkpoint: number;
+      lapComplete: boolean;
+    };
+  }
+}
 
 function isSoftwareGl() {
   try {
@@ -42,12 +61,12 @@ export function createDriveScene(host: HTMLElement, onHud: (hud: HudState) => vo
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(SKY);
-  scene.fog = new THREE.Fog(SKY, 240, 680);
+  scene.background = new THREE.Color(SPACE);
+  scene.fog = new THREE.Fog(SPACE, 420, 1100);
 
-  const camera = new THREE.PerspectiveCamera(52, 1, 0.5, 1400);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb7a991, 0.78));
-  const sun = new THREE.DirectionalLight(0xfff9f0, 0.72);
+  const camera = new THREE.PerspectiveCamera(52, 1, 0.5, 1600);
+  scene.add(new THREE.HemisphereLight(0xdde7ff, 0x2a1848, 0.92));
+  const sun = new THREE.DirectionalLight(0xfff4ff, 0.85);
   sun.position.set(-70, 130, 40);
   sun.castShadow = shadows;
   sun.shadow.mapSize.set(2048, 2048);
@@ -56,7 +75,7 @@ export function createDriveScene(host: HTMLElement, onHud: (hud: HudState) => vo
   scene.add(sun);
   scene.add(sun.target);
 
-  buildRoadStrip(scene, shadows);
+  buildZooPark(scene, shadows);
 
   const kart = buildFoxKart(shadows);
   const rider = buildFoxRider(shadows);
@@ -66,6 +85,7 @@ export function createDriveScene(host: HTMLElement, onHud: (hud: HudState) => vo
   scene.add(vehicle);
 
   const state = createKartState();
+  const lap = createLapState(SPAWN_S);
   const input = createInput();
   const chase = createChaseCamera(camera);
   chase.snap(state);
@@ -92,9 +112,11 @@ export function createDriveScene(host: HTMLElement, onHud: (hud: HudState) => vo
     const drive = input.sample();
     if (drive.reset) {
       resetKart(state);
+      resetLap(lap, SPAWN_S);
       chase.snap(state);
     }
     stepKart(state, drive, dt);
+    updateLap(lap, state.x, state.z);
 
     vehicle.position.set(state.x, 0, state.z);
     vehicle.rotation.y = state.heading;
@@ -120,8 +142,20 @@ export function createDriveScene(host: HTMLElement, onHud: (hud: HudState) => vo
       onHud({
         speed: Math.abs(state.speed),
         surface: state.surface,
-        offRoad: state.surface !== 'asphalt',
+        offRoad: state.surface !== 'rainbow',
+        checkpoint: lap.checkpoint,
+        checkpoints: CHECKPOINT_COUNT,
+        lapComplete: lap.complete,
       });
+      window.__kartDebug = {
+        x: state.x,
+        z: state.z,
+        heading: state.heading,
+        speed: state.speed,
+        surface: state.surface,
+        checkpoint: lap.checkpoint,
+        lapComplete: lap.complete,
+      };
     }
     raf = requestAnimationFrame(tick);
   };
@@ -132,6 +166,7 @@ export function createDriveScene(host: HTMLElement, onHud: (hud: HudState) => vo
     setTouch: input.setTouch,
     reset() {
       resetKart(state);
+      resetLap(lap, SPAWN_S);
       chase.snap(state);
     },
     dispose() {
